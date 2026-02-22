@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grok Endless - AI Story Generator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                </svg>
+                <h1>Grok Endless</h1>
+            </div>
+            <nav class="main-nav">
+                <button class="nav-btn active" data-view="create" id="nav-create">
+                    <span class="icon">✦</span>
+                    Create Story
+                </button>
+                <button class="nav-btn" data-view="prompts" id="nav-prompts">
+                    <span class="icon">✎</span>
+                    Edit Prompts
+                </button>
+                <button class="nav-btn" data-view="generate" id="nav-generate">
+                    <span class="icon">▶</span>
+                    Generate
+                </button>
+            </nav>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            <!-- View 1: Story Creation -->
+            <section id="view-create" class="view active">
+                <div class="view-container">
+                    <div class="view-header">
+                        <h2>Create New Story</h2>
+                        <p class="view-subtitle">Configure your story settings and seed images</p>
+                    </div>
+
+                    <form id="story-form" class="story-form">
+                        <div class="form-section">
+                            <h3>Story Information</h3>
+                            <div class="form-group">
+                                <label for="story-title">Story Title</label>
+                                <input type="text" id="story-title" name="title" required
+                                       placeholder="Enter a title for your story">
+                            </div>
+                            <div class="form-group">
+                                <label for="story-description">Description</label>
+                                <textarea id="story-description" name="description" rows="4"
+                                          placeholder="Describe your story concept..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3>Seed Images</h3>
+                            <p class="help-text">Upload reference images to guide the visual style</p>
+                            <div class="file-upload-area" id="seed-upload">
+                                <div class="upload-content">
+                                    <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                                    </svg>
+                                    <p class="upload-text">Drop images here or click to upload</p>
+                                    <p class="upload-hint">PNG, JPG up to 10MB</p>
+                                    <input type="file" id="seed-input" multiple accept="image/*" hidden>
+                                </div>
+                            </div>
+                            <div id="seed-preview" class="seed-preview"></div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3>Configuration</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="story-style">Style</label>
+                                    <select id="story-style" name="style">
+                                        <option value="cinematic">Cinematic</option>
+                                        <option value="anime">Anime</option>
+                                        <option value="realistic">Realistic</option>
+                                        <option value="artistic">Artistic</option>
+                                        <option value="noir">Film Noir</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="story-resolution">Resolution</label>
+                                    <select id="story-resolution" name="resolution">
+                                        <option value="720p">720p HD</option>
+                                        <option value="1080p" selected>1080p Full HD</option>
+                                        <option value="480p">480p SD</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="story-duration">Target Duration (sec)</label>
+                                    <input type="number" id="story-duration" name="duration" value="30" min="10" max="300">
+                                </div>
+                                <div class="form-group">
+                                    <label for="story-fps">FPS</label>
+                                    <input type="number" id="story-fps" name="fps" value="24" min="12" max="60">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">
+                                <span class="btn-text">Create Story</span>
+                                <span class="btn-icon">→</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Existing Stories -->
+                    <div class="existing-stories" id="existing-stories" style="display: none;">
+                        <h3>Your Stories</h3>
+                        <div class="stories-list" id="stories-list"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View 2: Prompt Editor -->
+            <section id="view-prompts" class="view">
+                <div class="view-container">
+                    <div class="view-header">
+                        <h2>Edit Prompts</h2>
+                        <p class="view-subtitle">Manage and reorder your story prompts</p>
+                        <div class="story-selector" id="story-selector">
+                            <select id="current-story" class="story-select">
+                                <option value="">Select a story...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="prompts-content" class="prompts-content" style="display: none;">
+                        <!-- Add New Prompt -->
+                        <div class="add-prompt-section">
+                            <form id="add-prompt-form" class="add-prompt-form">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="prompt-text">Prompt Text</label>
+                                        <input type="text" id="prompt-text" required
+                                               placeholder="Describe the scene...">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="prompt-duration">Duration (seconds)</label>
+                                        <input type="number" id="prompt-duration" value="5" min="1" max="30">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-secondary">
+                                    <span class="btn-text">Add Prompt</span>
+                                    <span class="btn-icon">+</span>
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Prompts List -->
+                        <div class="prompts-header">
+                            <h3>Story Prompts</h3>
+                            <span class="prompt-count" id="prompt-count">0 prompts</span>
+                        </div>
+
+                        <div id="prompts-list" class="prompts-list">
+                            <div class="empty-state">
+                                <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="12" y1="8" x2="12" y2="12"/>
+                                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                                </svg>
+                                <p>No prompts yet. Add your first prompt above.</p>
+                            </div>
+                        </div>
+
+                        <!-- Bulk Actions -->
+                        <div class="bulk-actions">
+                            <button class="btn btn-outline" id="optimize-prompts">
+                                <span class="btn-text">Optimize Order</span>
+                            </button>
+                            <button class="btn btn-outline btn-danger" id="clear-all-prompts">
+                                <span class="btn-text">Clear All</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- No Story Selected -->
+                    <div id="no-story-selected" class="empty-state large">
+                        <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                        </svg>
+                        <h3>No Story Selected</h3>
+                        <p>Please select a story to edit its prompts</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View 3: Generation Dashboard -->
+            <section id="view-generate" class="view">
+                <div class="view-container">
+                    <div class="view-header">
+                        <h2>Generation Dashboard</h2>
+                        <p class="view-subtitle">Monitor and control video generation</p>
+                        <div class="story-selector">
+                            <select id="generation-story" class="story-select">
+                                <option value="">Select a story...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="generation-content" class="generation-content" style="display: none;">
+                        <!-- Generation Controls -->
+                        <div class="generation-controls">
+                            <button id="btn-start" class="btn btn-success">
+                                <span class="btn-icon">▶</span>
+                                <span class="btn-text">Start Generation</span>
+                            </button>
+                            <button id="btn-pause" class="btn btn-warning" disabled>
+                                <span class="btn-icon">⏸</span>
+                                <span class="btn-text">Pause</span>
+                            </button>
+                            <button id="btn-resume" class="btn btn-success" style="display: none;">
+                                <span class="btn-icon">▶</span>
+                                <span class="btn-text">Resume</span>
+                            </button>
+                            <button id="btn-stop" class="btn btn-danger" disabled>
+                                <span class="btn-icon">⏹</span>
+                                <span class="btn-text">Stop</span>
+                            </button>
+                        </div>
+
+                        <!-- Progress Overview -->
+                        <div class="progress-overview">
+                            <div class="overview-card">
+                                <h4>Overall Progress</h4>
+                                <div class="progress-bar-large">
+                                    <div class="progress-fill" id="overall-progress" style="width: 0%"></div>
+                                </div>
+                                <div class="progress-stats">
+                                    <span id="progress-percent">0%</span>
+                                    <span id="progress-fraction">0/0</span>
+                                </div>
+                            </div>
+
+                            <div class="overview-card">
+                                <h4>Generation Time</h4>
+                                <div class="stat-value" id="elapsed-time">00:00:00</div>
+                                <div class="stat-label">Elapsed</div>
+                            </div>
+
+                            <div class="overview-card">
+                                <h4>Estimated Cost</h4>
+                                <div class="stat-value" id="estimated-cost">$0.00</div>
+                                <div class="stat-label">Based on prompts</div>
+                            </div>
+
+                            <div class="overview-card">
+                                <h4>Status</h4>
+                                <div class="status-badge" id="generation-status">Ready</div>
+                            </div>
+                        </div>
+
+                        <!-- Timeline -->
+                        <div class="timeline-section">
+                            <h3>Generation Timeline</h3>
+                            <div class="timeline" id="timeline">
+                                <!-- Timeline items will be dynamically added -->
+                            </div>
+                        </div>
+
+                        <!-- Current Generation -->
+                        <div class="current-generation" id="current-generation" style="display: none;">
+                            <h3>Currently Generating</h3>
+                            <div class="generation-item">
+                                <div class="generation-info">
+                                    <h4 id="current-prompt-text">Prompt text here</h4>
+                                    <div class="generation-meta">
+                                        <span class="meta-item">Duration: <strong id="current-duration">5s</strong></span>
+                                        <span class="meta-item">Frame: <strong id="current-frame">0/0</strong></span>
+                                    </div>
+                                </div>
+                                <div class="generation-preview">
+                                    <div class="preview-placeholder" id="preview-placeholder">
+                                        <span>Generating...</span>
+                                    </div>
+                                    <video id="preview-video" class="preview-video" controls style="display: none;"></video>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Generated Videos -->
+                        <div class="generated-videos-section">
+                            <h3>Generated Videos</h3>
+                            <div class="generated-list" id="generated-list">
+                                <div class="empty-state">
+                                    <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/>
+                                        <line x1="7" y1="2" x2="7" y2="22"/>
+                                        <line x1="17" y1="2" x2="17" y2="22"/>
+                                        <line x1="2" y1="12" x2="22" y2="12"/>
+                                        <line x1="2" y1="7" x2="7" y2="7"/>
+                                        <line x1="2" y1="17" x2="7" y2="17"/>
+                                        <line x1="17" y1="17" x2="22" y2="17"/>
+                                        <line x1="17" y1="7" x2="22" y2="7"/>
+                                    </svg>
+                                    <p>No videos generated yet</p>
+                                </div>
+                            </div>
+                            <div class="section-actions" id="download-actions" style="display: none;">
+                                <button id="btn-download-all" class="btn btn-primary">
+                                    <span class="btn-icon">⬇</span>
+                                    <span class="btn-text">Download All</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- No Story Selected -->
+                    <div id="no-generation-story" class="empty-state large">
+                        <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="5 3 19 12 5 21 5 3"/>
+                        </svg>
+                        <h3>No Story Selected</h3>
+                        <p>Please select a story to start generation</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Toast Notifications -->
+        <div class="toast-container" id="toast-container"></div>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loading-overlay">
+            <div class="spinner"></div>
+            <p id="loading-text">Loading...</p>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
